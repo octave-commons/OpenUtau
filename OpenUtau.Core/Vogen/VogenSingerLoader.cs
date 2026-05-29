@@ -8,7 +8,6 @@ using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using Serilog;
 using SharpCompress.Archives;
-using SharpCompress.Readers;
 
 namespace OpenUtau.Core.Vogen {
     [Serializable]
@@ -71,7 +70,7 @@ namespace OpenUtau.Core.Vogen {
             VogenMeta meta;
             byte[] model;
             byte[] avatar = null;
-            using (var archive = ArchiveFactory.OpenArchive(filePath, new ReaderOptions())) {
+            using (var archive = ArchiveFactory.Open(filePath)) {
                 var metaEntry = archive.Entries.First(e => e.Key == "meta.json");
                 if (metaEntry == null) {
                     throw new ArgumentException("missing meta.json");

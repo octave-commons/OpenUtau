@@ -21,10 +21,11 @@ namespace OpenUtau.Core.DiffSinger {
         public string mel_scale => config.mel_scale;
         public bool pitch_controllable => config.pitch_controllable;
 
-        public DsVocoder(string location) {
+        //Get vocoder by package name
+        public DsVocoder(string name) {
             byte[] model;
             try {
-                Location = location;
+                Location = Path.Combine(PathManager.Inst.DependencyPath, name);
                 config = Core.Yaml.DefaultDeserializer.Deserialize<DsVocoderConfig>(
                     File.ReadAllText(Path.Combine(Location, "vocoder.yaml"),
                         System.Text.Encoding.UTF8));
@@ -32,11 +33,11 @@ namespace OpenUtau.Core.DiffSinger {
             }
             catch (Exception ex) {
                 throw new MessageCustomizableException(
-                    $"Error loading vocoder from \"{location}\"",
+                    $"Error loading vocoder \"{name}\"",
                     $"<translate:errors.diffsinger.downloadvocoder>",
-                    ex,
+                    new Exception($"Error loading vocoder \"{name}\""),
                     true,
-                    new string[] { Path.GetFileName(location), "https://github.com/xunmengshe/OpenUtau/wiki/Vocoders" });
+                    new string[] { name, "https://github.com/xunmengshe/OpenUtau/wiki/Vocoders" });
             }
             hash = XXH64.DigestOf(model);
             session = Onnx.getInferenceSession(model);

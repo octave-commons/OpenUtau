@@ -24,9 +24,7 @@ namespace OpenUtau.App.Views {
         }
 
         public void WindowGotFocus(object sender, GotFocusEventArgs e) {
-            if (e.Source is PianoRollDetachedWindow) {
-                pianoRoll.Focus();
-            }
+            pianoRoll.Focus();
         }
 
         public void WindowClosing(object? sender, WindowClosingEventArgs e) {

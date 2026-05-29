@@ -4,7 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Avalonia;
 using DynamicData.Binding;
 using OpenUtau.App.Views;
 using OpenUtau.Core;
@@ -159,7 +161,7 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
-        public void InitProject(MainWindow window) {
+        public async void InitProject(MainWindow window) {
             var recPath = Preferences.Default.RecoveryPath;
             if (!string.IsNullOrWhiteSpace(recPath) && File.Exists(recPath)) {
                 /*
@@ -189,6 +191,31 @@ namespace OpenUtau.App.ViewModels {
             }
           
             var args = Environment.GetCommandLineArgs();
+            if (args.Length == 4 && args[1] == "--export-mixdown" && File.Exists(args[2])) {
+                try {
+                    Core.Format.Formats.LoadProject(new string[] { args[2] });
+                    Page = 1;
+                    DocManager.Inst.ExecuteCmd(new VoiceColorRemappingNotification(-1, true));
+                    for (var i = 0; i < 600; i++) {
+                        var voiceParts = DocManager.Inst.Project.parts.OfType<UVoicePart>().ToArray();
+                        if (voiceParts.Length > 0 && voiceParts.All(part => part.renderPhrases.Count > 0)) {
+                            break;
+                        }
+                        await Task.Delay(100);
+                    }
+                    await PlaybackManager.Inst.RenderMixdown(DocManager.Inst.Project, args[3]);
+                    if (!File.Exists(args[3]) || new FileInfo(args[3]).Length <= 46) {
+                        throw new IOException($"Export produced no audio: {args[3]}");
+                    }
+                    (Application.Current?.ApplicationLifetime as IControlledApplicationLifetime)?.Shutdown();
+                } catch (Exception e) {
+                    var customEx = new MessageCustomizableException($"Failed to export file {args[2]}", $"<translate:errors.failed.export>: {args[2]}", e);
+                    DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(customEx));
+                    (Application.Current?.ApplicationLifetime as IControlledApplicationLifetime)?.Shutdown(1);
+                }
+                return;
+            }
+
             if (args.Length == 2 && File.Exists(args[1])) {
                 try {
                     Core.Format.Formats.LoadProject(new string[] { args[1] });
